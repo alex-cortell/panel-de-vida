@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi panel">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="referrer" content="no-referrer">
+<title>Mi panel</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="side">
+  <p class="brand">Mi panel</p>
+  <nav id="nav" aria-label="Secciones"></nav>
+  <div class="backup">
+    <button type="button" data-act="theme">Cambiar tema</button>
+    <button type="button" data-act="export">Guardar copia</button>
+    <button type="button" data-act="import">Restaurar copia</button>
+    <input type="file" id="file" accept="application/json,.json" hidden>
+    <p>Tus datos se guardan solo en este navegador.</p>
+  </div>
+</header>
+<main id="main" tabindex="-1"></main>
+<dialog id="dlg" aria-labelledby="dlg-title"><form id="form" novalidate></form></dialog>
+<dialog id="more" aria-labelledby="more-title">
+  <h2 id="more-title">Más</h2>
+  <nav aria-label="Más secciones"><a href="#dinero">Dinero</a><a href="#habitos">Hábitos</a><a href="#tareas">Tareas</a></nav>
+  <div class="options">
+    <button type="button" data-act="export">Guardar copia</button>
+    <button type="button" data-act="import">Restaurar copia</button>
+    <button type="button" data-act="theme">Cambiar tema</button>
+  </div>
+  <p>Tus datos se guardan solo en este móvil. Guarda una copia de vez en cuando.</p>
+  <button type="button" class="btn" data-act="closemore">Cerrar</button>
+</dialog>
+<div id="toast" role="status" aria-live="polite"><span></span><button type="button" data-act="undo">Deshacer</button></div>
+<noscript><p>Este panel necesita JavaScript.</p></noscript>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
