@@ -1,7 +1,7 @@
 "use strict";
 const KEY = "mi-panel-v1";
-const LISTS = ["ventas", "movimientos", "clientes", "cuentas", "habitos", "tareas"];
-const SECTIONS = { resumen: "Resumen", ventas: "Ventas", cuentas: "Cuentas", clientes: "Clientes", dinero: "Dinero", habitos: "Hábitos", tareas: "Tareas" };
+const LISTS = ["ventas", "movimientos", "clientes", "cuentas", "habitos", "tareas", "huchas"];
+const SECTIONS = { resumen: "Resumen", ventas: "Ventas", cuentas: "Cuentas", clientes: "Clientes", dinero: "Dinero", habitos: "Hábitos", tareas: "Tareas", huchas: "Huchas", logros: "Logros" };
 const DAYS = ["L", "M", "X", "J", "V", "S", "D"];
 const DAY_NAMES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
 const CATS = ["Proveedores", "Nóminas", "Alquiler y suministros", "Impuestos y cuotas", "Marketing", "Programas", "Transporte", "Personal", "Otros"];
@@ -47,6 +47,7 @@ function clean(raw) {
       if (k === "ventas" || k === "movimientos") Object.assign(o, { fecha: isDate(o.fecha) ? o.fecha : today(), importe: cents(o.importe), concepto: str(o.concepto), cuenta: str(o.cuenta) });
       if (k === "ventas") o.cliente = str(o.cliente);
       if (["clientes", "cuentas", "habitos", "tareas"].includes(k)) o.nombre = str(o.nombre) || "Sin nombre";
+      if (k === "huchas") Object.assign(o, { nombre: str(o.nombre) || "Sin nombre", emoji: str(o.emoji).slice(0, 8) || "🐷", meta: Math.max(1, cents(o.meta)), llevas: Math.max(0, cents(o.llevas)) });
       if (k === "cuentas") o.inicial = cents(o.inicial);
       if (k === "tareas") { o.fecha = isDate(o.fecha) ? o.fecha : ""; o.hecha = !!o.hecha; }
       if (k === "clientes") {
@@ -125,7 +126,8 @@ const icon = (k) => `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden=
 const btn = (act, label, extra = "", cls = "btn") => `<button type="button" class="${cls}" data-act="${act}" ${extra}>${label}</button>`;
 const add = (type, label, cls = "btn primary") => btn("new", label, `data-type="${type}"`, cls);
 const monthNav = () => `<div class="stepper">${btn("month", icon("prev"), 'data-n="-1" aria-label="Mes anterior"', "")}<strong aria-live="polite">${cap(monthName(month))}</strong>${btn("month", icon("next"), 'data-n="1" aria-label="Mes siguiente"', "")}</div>${month !== today().slice(0, 7) ? btn("thismonth", "Volver a hoy", "", "link") : ""}`;
-const head = (title, actions = "", sub = "") => `<div class="head"><h1>${title}</h1><div class="actions">${actions}</div></div>${sub ? `<div class="subhead">${sub}</div>` : ""}`;
+const EMOJI = { "Resumen": "👋", "Ventas": "🧾", "Cuentas": "📒", "Clientes mensuales": "🤝", "Dinero": "💶", "Horario semanal": "🗓️", "Tareas": "📌", "Huchas": "🐷", "Logros": "🏆" };
+const head = (title, actions = "", sub = "") => `<div class="head"><h1>${title} <span class="hemo" aria-hidden="true">${EMOJI[title] || ""}</span></h1><div class="actions">${actions}</div></div>${sub ? `<div class="subhead">${sub}</div>` : ""}`;
 const stats = (items) => `<dl class="stats">${items.map(([l, v, c = ""]) => `<div class="${c}"><dt>${l}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
 const empty = (title, text, action = "") => `<div class="empty"><p><strong>${title}.</strong> ${text}</p>${action}</div>`;
 const meter = (key, ratio, label) => `<div class="meter" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(ratio * 100)}"><i data-meter="${esc(key)}" data-v="${Math.min(1, Math.max(0, ratio))}"></i></div>`;
@@ -170,7 +172,41 @@ function installHint() {
 }
 
 /* ---------- vistas ---------- */
+/* Frase del día: siempre sale de tus propios datos. */
+function chispa() {
+  const best = db.habitos.map((h) => [streak(h), h.nombre]).sort((a, b) => b[0] - a[0])[0];
+  const sold = sum(db.ventas.filter((v) => v.fecha === today()), (v) => v.importe);
+  const late = db.tareas.filter((t) => !t.hecha && t.fecha && t.fecha < today()).length;
+  if (sold) return `🤑 Hoy has vendido ${money(sold)}.`;
+  if (best?.[0] >= 2) return `🔥 ${best[0]} días seguidos con «${best[1]}». No lo rompas.`;
+  if (late) return `🐌 ${late === 1 ? "Una tarea se está" : late + " tareas se están"} haciendo vieja${late === 1 ? "" : "s"}.`;
+  if (db.ventas.length) return "☕ Todavía no hay ventas hoy. A por la primera.";
+  return "🐣 Esto está recién estrenado.";
+}
+function logros() {
+  const byMonth = {};
+  for (const r of ledger()) if (!r.neutro && r.importe > 0) byMonth[r.fecha.slice(0, 7)] = (byMonth[r.fecha.slice(0, 7)] || 0) + r.importe;
+  const best = Math.max(0, ...Object.values(byMonth)), run = Math.max(0, ...db.habitos.map(streak));
+  const done = db.tareas.filter((t) => t.hecha).length, paid = sum(db.clientes, (c) => Object.keys(c.pagos).length);
+  return [["🎉", "Primera venta", "Apunta una venta", db.ventas.length, 1], ["🛍️", "Racha comercial", "10 ventas apuntadas", db.ventas.length, 10],
+    ["💰", "Mes de mil", "Ingresa 1.000 € en un mes", best / 100, 1000], ["🚀", "Mes de cinco mil", "Ingresa 5.000 € en un mes", best / 100, 5000],
+    ["🤝", "Clientela fija", "5 clientes mensuales", db.clientes.length, 5], ["💸", "Cobrador", "10 cuotas cobradas", paid, 10],
+    ["🔥", "Una semana seguida", "7 días seguidos con un hábito", run, 7], ["🧘", "Un mes seguido", "30 días seguidos con un hábito", run, 30],
+    ["✅", "Manos a la obra", "10 tareas hechas", done, 10], ["🐷", "Cerdito lleno", "Completa una hucha", db.huchas.filter((h) => h.llevas >= h.meta).length, 1]];
+}
+/* la hucha se llena de abajo arriba según lo ahorrado */
+const piggy = (id, ratio) => `<svg class="piggy" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="fill-${esc(id)}"><rect x="0" y="${31 - 25 * Math.min(1, ratio)}" width="32" height="32"/></clipPath></defs><g class="empty-pig">${LOGO}</g><g clip-path="url(#fill-${esc(id)})">${LOGO}</g></svg>`;
+
 const views = {
+  huchas() {
+    return head("Huchas", add("huchas", "Nueva hucha")) + (db.huchas.length
+      ? `<p class="note">Sirven para seguir tus caprichos y objetivos. No mueven el dinero de tus cuentas.</p><ul class="pigs">${db.huchas.map((h) => { const r = h.llevas / h.meta; return `<li>${piggy(h.id, r)}<div class="grow"><strong>${esc(h.emoji)} ${esc(h.nombre)}</strong><small>${money(h.llevas)} de ${money(h.meta)}</small><small>${r >= 1 ? "🎊 ¡Conseguido!" : `Faltan ${money(h.meta - h.llevas)}`}</small></div><span class="acts">${btn("feed", "Meter", `data-id="${esc(h.id)}" data-sign="1" aria-label="Meter en ${esc(h.nombre)}"`, "chip")}${btn("feed", "Sacar", `data-id="${esc(h.id)}" data-sign="-1" aria-label="Sacar de ${esc(h.nombre)}"`, "chip")}${tools("huchas", h.id, h.nombre)}</span></li>`; }).join("")}</ul>`
+      : empty("Ninguna hucha todavía", "Unas vacaciones, una moto, un colchón… 🏖️", add("huchas", "Crear hucha", "link")));
+  },
+  logros() {
+    const list = logros(), got = list.filter((l) => l[3] >= l[4]).length;
+    return head("Logros") + `<p class="note">${got} de ${list.length} conseguidos.</p>${meter("logros", got / list.length, "Logros conseguidos")}<ul class="medals">${list.map(([e, n, how, v, goal]) => `<li class="${v >= goal ? "got" : ""}"><span aria-hidden="true">${e}</span><strong>${n}</strong><small>${how}</small><small>${v >= goal ? "Conseguido" : `${Math.floor(v)} de ${goal}`}</small></li>`).join("")}</ul>`;
+  },
   resumen() {
     const t = totals(month), total = totalMoney(), pending = db.tareas.filter((x) => !x.hecha).sort(taskOrder);
     const clients = clientsOf(month), unpaid = clients.filter((c) => !c.pagos[month]);
@@ -178,6 +214,7 @@ const views = {
     const steps = [[db.cuentas.length, "dinero", "Apunta el dinero que tienes", "cuentas"], [db.ventas.length, "ventas", "Registra tu primera venta", "ventas"], [db.clientes.length, "clientes", "Añade un cliente mensual", "clientes"], [db.habitos.length, "habitos", "Crea un hábito", "habitos"]];
     const next = steps.filter((s) => !s[0]);
     return head("Resumen", add("ventas", "Añadir venta") + add("gasto", "Añadir gasto", "btn"), `<p class="date">${cap(new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric" }))}</p>`) +
+      `<p class="spark">${esc(chispa())}</p>` +
       installHint() +
       (next.length === steps.length ? `<p class="note">Todavía no hay nada apuntado. Empieza por ${add("cuentas", "el dinero que tienes", "link")} o por ${add("ventas", "tu primera venta", "link")}.</p>` : "") +
       `<dl class="total"><dt>Dinero disponible</dt><dd class="${total < 0 ? "neg" : ""}">${money(total)}</dd></dl>
@@ -196,7 +233,7 @@ const views = {
     return head("Ventas", add("ventas", "Añadir venta"), monthNav()) +
       stats([["Vendido", money(total)], ["Ventas", list.length], ["Venta media", money(list.length ? Math.round(total / list.length) : 0)], ["Frente al mes anterior", change === null ? "—" : `${change >= 0 ? "+" : ""}${change} %`]]) +
       `<div class="goal">${goal ? `<p>${total >= goal ? "Objetivo cumplido" : `Faltan ${money(goal - total)}`} <span class="muted">de ${money(goal)}</span></p>${meter("goal", total / goal, "Objetivo de ventas")}` : ""}${btn("goal", goal ? "Cambiar objetivo" : "Poner objetivo mensual", "", "link")}</div>` +
-      (list.length ? search("Buscar venta o cliente") + rowList(list) : empty("No hay ventas este mes", "", add("ventas", "Añadir venta")));
+      (list.length ? search("Buscar venta o cliente") + rowList(list) : empty("No hay ventas este mes", "🦗", add("ventas", "Añadir venta")));
   },
   cuentas() {
     const all = ledger(), t = totals(month, all), list = all.filter((r) => r.fecha.startsWith(month));
@@ -234,7 +271,7 @@ const views = {
     const nav = `<div class="stepper">${btn("week", icon("prev"), 'data-n="-7" aria-label="Semana anterior"', "")}<strong aria-live="polite">${range}</strong>${btn("week", icon("next"), 'data-n="7" aria-label="Semana siguiente"', "")}</div>${iso(week) !== iso(monday(new Date())) ? btn("thisweek", "Volver a hoy", "", "link") : ""}`;
     return head("Horario semanal", add("habitos", "Añadir hábito"), nav) + (!list.length ? empty("No hay hábitos", "Añade uno y elige los días y la hora.") :
       `<p class="note">Esta semana: ${done} de ${planned} cumplidos.</p>
-      <ul class="habits">${list.map((h) => { const s = streak(h); return `<li class="habit"><header><span class="time">${esc(h.hora)}</span><span class="grow">${esc(h.nombre)}<small>${s ? `${s} ${s === 1 ? "día" : "días"} seguidos`.replace("1 día seguidos", "1 día seguido") : ""}</small></span>${tools("habitos", h.id, h.nombre)}</header><div class="weekrow">${days.map((d, i) => `<div class="${iso(d) === now ? "today" : ""}"><span>${DAYS[i]} ${d.getDate()}</span>${h.dias.includes(i) ? btn("habit", "", `data-id="${esc(h.id)}" data-day="${iso(d)}" ${iso(d) > now ? "disabled" : ""} aria-pressed="${!!h.hechos[iso(d)]}" aria-label="${esc(h.nombre)}, ${DAY_NAMES[i]} ${d.getDate()}"`, "check") : '<span class="rest" title="No toca">·</span>'}</div>`).join("")}</div></li>`; }).join("")}</ul>`);
+      <ul class="habits">${list.map((h) => { const s = streak(h); return `<li class="habit"><header><span class="time">${esc(h.hora)}</span><span class="grow">${esc(h.nombre)}<small>${s ? `${s >= 3 ? "🔥 " : ""}${s} ${s === 1 ? "día" : "días"} seguidos`.replace("1 día seguidos", "1 día seguido") : ""}</small></span>${tools("habitos", h.id, h.nombre)}</header><div class="weekrow">${days.map((d, i) => `<div class="${iso(d) === now ? "today" : ""}"><span>${DAYS[i]} ${d.getDate()}</span>${h.dias.includes(i) ? btn("habit", "", `data-id="${esc(h.id)}" data-day="${iso(d)}" ${iso(d) > now ? "disabled" : ""} aria-pressed="${!!h.hechos[iso(d)]}" aria-label="${esc(h.nombre)}, ${DAY_NAMES[i]} ${d.getDate()}"`, "check") : '<span class="rest" title="No toca">·</span>'}</div>`).join("")}</div></li>`; }).join("")}</ul>`);
   },
   tareas() {
     const count = { pendientes: db.tareas.filter((t) => !t.hecha).length, hechas: db.tareas.filter((t) => t.hecha).length, todas: db.tareas.length };
@@ -260,7 +297,7 @@ function filterRows() {
 const keyOf = (el) => (el?.dataset?.act ? Object.entries(el.dataset).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join("") : el?.id ? "#" + el.id : "");
 function render() {
   const key = keyOf(document.activeElement);
-  $("#nav").innerHTML = Object.entries(SECTIONS).map(([k, l]) => `<a href="#${k}" ${k === view ? 'aria-current="page"' : ""}>${icon(k)}<span>${l}</span></a>`).join("") + `<button type="button" class="morebtn" data-act="more" aria-haspopup="dialog" ${["dinero", "habitos", "tareas"].includes(view) ? 'aria-current="true"' : ""}>${icon("more")}<span>Más</span></button>`;
+  $("#nav").innerHTML = Object.entries(SECTIONS).map(([k, l]) => `<a href="#${k}" ${k === view ? 'aria-current="page"' : ""}>${icon(k)}<span>${l}</span></a>`).join("") + `<button type="button" class="morebtn" data-act="more" aria-haspopup="dialog" ${["dinero", "habitos", "tareas", "huchas", "logros"].includes(view) ? 'aria-current="true"' : ""}>${icon("more")}<span>Más</span></button>`;
   $("#main").innerHTML = views[view]();
   /* la barra de progreso parten del valor anterior para que el cambio se vea */
   const bars = [...document.querySelectorAll("[data-meter]")];
@@ -303,7 +340,7 @@ const forms = {
   ventas(x) {
     const names = [...new Set([...db.clientes.map((c) => c.nombre), ...db.ventas.map((v) => v.cliente)])].filter(Boolean);
     openForm(x ? "Editar venta" : "Nueva venta", field("Qué has vendido", "concepto", x?.concepto, "required") + two(amountField("Importe (€)", "importe", x?.importe), dateField(x?.fecha)) + field("Cliente (opcional)", "cliente", x?.cliente, 'list="names" autocomplete="off"') + `<datalist id="names">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>` + accountSelect(x?.cuenta, "Entra en la cuenta"),
-      (d) => { const f = { concepto: text(d.get("concepto"), "Escribe qué has vendido."), cliente: d.get("cliente").trim(), importe: amount(d.get("importe")), fecha: date(d.get("fecha")), cuenta: d.get("cuenta") }; upsert("ventas", x, f); goTo(f.fecha); });
+      (d) => { const f = { concepto: text(d.get("concepto"), "Escribe qué has vendido."), cliente: d.get("cliente").trim(), importe: amount(d.get("importe")), fecha: date(d.get("fecha")), cuenta: d.get("cuenta") }; upsert("ventas", x, f); goTo(f.fecha); if (!x) party("¡Vendido!", ["💶", "🤑", "✨"]); });
   },
   movimientos(x, sign = x && x.importe < 0 ? -1 : 1) {
     if (x?.destino != null) return forms.traspaso(x);
@@ -345,6 +382,10 @@ const forms = {
         upsert("habitos", x, { nombre: text(d.get("nombre")), hora: d.get("hora"), dias, hechos: x?.hechos ?? {} });
       });
   },
+  huchas(x) {
+    openForm(x ? "Editar hucha" : "Nueva hucha 🐷", field("Para qué ahorras", "nombre", x?.nombre, "required") + two(amountField("Objetivo (€)", "meta", x?.meta), select("Emoji", "emoji", ["🐷", "🏖️", "🚗", "🏍️", "🏠", "💻", "🎁", "🎸", "🐶", "🛟"].map((e) => [e, e]), x?.emoji ?? "🐷")),
+      (d) => upsert("huchas", x, { nombre: text(d.get("nombre")), meta: amount(d.get("meta")), emoji: d.get("emoji"), llevas: x?.llevas ?? 0 }));
+  },
   tareas(x) {
     openForm(x ? "Editar tarea" : "Nueva tarea", field("Tarea", "nombre", x?.nombre, "required") + two(field("Fecha límite (opcional)", "fecha", x?.fecha, 'type="date"'), select("Prioridad", "prioridad", [["normal", "Normal"], ["alta", "Alta"]], x?.prioridad ?? "normal")),
       (d) => upsert("tareas", x, { nombre: text(d.get("nombre"), "Escribe la tarea."), fecha: d.get("fecha"), prioridad: d.get("prioridad"), hecha: x?.hecha ?? false }));
@@ -352,6 +393,28 @@ const forms = {
 };
 
 /* ---------- acciones ---------- */
+/* Sello de goma y lluvia de emojis. Solo en momentos que merecen la pena. */
+function party(stamp, emojis, count = 28) {
+  const box = $("#party");
+  if (stamp) {
+    const s = document.createElement("b");
+    s.className = "stamp";
+    s.textContent = stamp;
+    box.append(s);
+    setTimeout(() => s.remove(), 1500);
+  }
+  navigator.vibrate?.(25);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i = 0; i < count; i++) {
+    const e = document.createElement("span");
+    e.textContent = emojis[i % emojis.length];
+    e.style.left = Math.random() * 94 + "%";
+    e.style.fontSize = 18 + Math.random() * 18 + "px";
+    box.append(e);
+    e.animate([{ transform: "translateY(-10vh) rotate(0deg)" }, { transform: `translateY(112vh) rotate(${Math.random() * 540 - 270}deg)` }],
+      { duration: 1100 + Math.random() * 900, delay: Math.random() * 300, easing: "cubic-bezier(.4,.1,.7,1)", fill: "both" }).onfinish = () => e.remove();
+  }
+}
 let undo = null, timer = 0;
 function hideToast() { $("#toast").classList.remove("on"); clearTimeout(timer); }
 function toast(message, canUndo = true) {
@@ -397,16 +460,32 @@ const acts = {
       (f) => db.movimientos.push({ id: uid(), ajuste: true, cuenta: c.id, fecha: today(), concepto: f.get("concepto").trim() || (sign > 0 ? "Dinero añadido" : "Dinero retirado"), importe: sign * amount(f.get("importe")) }));
   },
   transfer: () => forms.traspaso(),
+  feed: (d) => {
+    const h = db.huchas.find((x) => x.id === d.id), sign = Number(d.sign);
+    openForm(`${sign > 0 ? "Meter en" : "Sacar de"} ${esc(h.nombre)}`, amountField("Importe (€)", "importe", null),
+      (f) => {
+        const n = amount(f.get("importe"));
+        need(sign > 0 || n <= h.llevas, `En la hucha solo hay ${money(h.llevas)}.`);
+        const before = h.llevas;
+        h.llevas += sign * n;
+        if (before < h.meta && h.llevas >= h.meta) party("¡Conseguido!", ["🐷", "🎊", "🏆"]);
+        else if (sign > 0) party("", ["🪙"], 10);
+      });
+  },
+  oink: (d, el) => {
+    el.classList.remove("wiggle"); void el.offsetWidth; el.classList.add("wiggle");
+    party("", ["🪙", "🐷"], 8);
+  },
   goal: () => openForm("Objetivo de ventas al mes", field("Importe (€). Déjalo vacío para quitarlo", "objetivo", db.meta.objetivo ? (db.meta.objetivo / 100).toFixed(2).replace(".", ",") : "", 'inputmode="decimal" placeholder="0,00"'),
     (f) => { db.meta.objetivo = f.get("objetivo").trim() ? amount(f.get("objetivo")) : 0; }),
   pay: (d) => {
     const c = db.clientes.find((x) => x.id === d.id), m = month;
     openForm(`Cobro de ${esc(c.nombre)}`, `<p class="hint">Cuota de ${monthName(m)}</p>` + two(amountField("Importe cobrado (€)", "importe", c.cuota), dateField(today(), "Fecha del cobro")) + accountSelect(undefined, "Entra en la cuenta"),
-      (f) => { c.pagos[m] = { importe: amount(f.get("importe")), fecha: date(f.get("fecha")), cuenta: f.get("cuenta") }; }, "Registrar cobro");
+      (f) => { c.pagos[m] = { importe: amount(f.get("importe")), fecha: date(f.get("fecha")), cuenta: f.get("cuenta") }; party("Cobrado", ["💸", "💶"]); }, "Registrar cobro");
   },
   unpay: (d) => removable("Cobro anulado", () => { delete db.clientes.find((c) => c.id === d.id).pagos[d.mes]; }),
-  task: (d) => { const t = db.tareas.find((x) => x.id === d.id); t.hecha = !t.hecha; save(); render(); },
-  habit: (d) => { const h = db.habitos.find((x) => x.id === d.id); const on = !h.hechos[d.day]; on ? (h.hechos[d.day] = true) : delete h.hechos[d.day]; save(); render(); },
+  task: (d) => { const t = db.tareas.find((x) => x.id === d.id); t.hecha = !t.hecha; save(); render(); if (t.hecha && db.tareas.every((x) => x.hecha)) party("¡Todo hecho!", ["✅", "😎", "🎉"]); },
+  habit: (d) => { const h = db.habitos.find((x) => x.id === d.id); const on = !h.hechos[d.day]; on ? (h.hechos[d.day] = true) : delete h.hechos[d.day]; save(); render(); if (on && d.day === today() && habitsOn(new Date()).every((x) => x.hechos[d.day])) party("¡Día redondo!", ["🔥", "💪", "⭐"]); },
   month: (d) => { month = shiftMonth(month, Number(d.n)); query = ""; render(); },
   thismonth: () => { month = today().slice(0, 7); render(); },
   week: (d) => { week = addDays(week, Number(d.n)); render(); },
@@ -435,7 +514,7 @@ function setTheme(t) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]");
   if (e.target.id === "more" || e.target.closest("#more a, #more .options button")) $("#more").close();
-  if (b) acts[b.dataset.act](b.dataset);
+  if (b) acts[b.dataset.act](b.dataset, b);
 });
 document.addEventListener("input", (e) => { if (e.target.id === "q") { query = e.target.value; filterRows(); } });
 function showTip(e) {
@@ -455,8 +534,8 @@ document.addEventListener("submit", (e) => {
   }
   try { onSubmit(new FormData(e.target)); }
   catch (err) { e.target.querySelector(".error").textContent = err.message; return; }
-  save(); render();
   $("#dlg").close();
+  save(); render();
   if (opener) $("#main").querySelector(opener)?.focus({ preventScroll: true });
 });
 $("#file").addEventListener("change", async (e) => {

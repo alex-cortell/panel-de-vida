@@ -190,10 +190,37 @@ button, #nav a { -webkit-user-select: none; user-select: none; }
 #more p { color: var(--muted); font-size: .875rem; margin: 12px 0; }
 #more .btn { width: 100%; }
 
+.brand { display: flex; align-items: center; gap: 8px; background: none; border: 0; font-size: 1.0625rem; text-align: left; }
+.brand svg { width: 30px; height: 30px; }
+.brand.wiggle svg { animation: wiggle 450ms var(--ease-out); }
+@keyframes wiggle { 20% { transform: rotate(-14deg); } 45% { transform: rotate(11deg); } 70% { transform: rotate(-5deg); } }
+.hemo { display: inline-block; }
+.head:hover .hemo { animation: wiggle 450ms var(--ease-out); }
+.spark { font-weight: 600; margin-bottom: 14px; }
+#party { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 20; }
+#party span { position: absolute; top: 0; }
+.stamp { position: absolute; left: 50%; top: 40%; white-space: nowrap; padding: 6px 22px; border: 5px double var(--ink); border-radius: 8px; background: var(--bg); color: var(--ink); font-size: min(2.5rem, 10vw); font-weight: 900; transform: translate(-50%, -50%) rotate(-9deg); animation: stamp 1500ms var(--ease-out) both; }
+@keyframes stamp { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-9deg) scale(1.7); } 14%, 80% { opacity: 1; transform: translate(-50%, -50%) rotate(-9deg) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) rotate(-9deg) scale(1); } }
+.pigs { display: grid; gap: 12px; }
+.pigs li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 14px; border: 2px solid var(--ink); border-radius: 12px; }
+.pigs .grow small { font-size: .875rem; }
+.pigs .acts { margin-left: auto; }
+@media (max-width: 760px) { .pigs .acts { margin: 0; } .piggy { width: 64px; height: 64px; } }
+.piggy { width: 84px; height: 84px; flex: none; fill: var(--ink); }
+.piggy .empty-pig { opacity: .14; }
+.medals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr)); gap: 10px; margin-top: 16px; }
+.medals li { display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; padding: 14px 8px; border: 1px dashed var(--field); border-radius: 12px; }
+.medals li > span { font-size: 2.25rem; line-height: 1.2; filter: grayscale(1); opacity: .35; }
+.medals li.got { border: 2px solid var(--ink); }
+.medals li.got > span { filter: none; opacity: 1; }
+.medals small { color: var(--muted); font-size: .8125rem; }
+
 @media (max-width: 760px) {
   body { display: block; font-size: 1.0625rem; }
   .side { display: contents; }
-  .brand, .backup { display: none; }
+  .backup { display: none; }
+  .brand { padding: calc(10px + env(safe-area-inset-top)) 16px 0; }
+  main { padding-top: 10px !important; }
   main { padding: calc(18px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   h1 { font-size: 1.625rem; }
   h2 { font-size: 1.0625rem; }
@@ -222,7 +249,7 @@ button, #nav a { -webkit-user-select: none; user-select: none; }
   .acts .chip { flex: 1; }
   #nav { position: fixed; inset: auto 0 0 0; z-index: 4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; background: var(--bg); border-top: 1px solid var(--ink); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
   #nav a, .morebtn { display: grid; justify-items: center; gap: 3px; min-width: 0; min-height: 52px; padding: 6px 0; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: min(.8125rem, 3.4vw); font-weight: 600; }
-  #nav a[href="#dinero"], #nav a[href="#habitos"], #nav a[href="#tareas"] { display: none; }
+  #nav a[href="#dinero"], #nav a[href="#habitos"], #nav a[href="#tareas"], #nav a[href="#huchas"], #nav a[href="#logros"] { display: none; }
   .morebtn[aria-current] { color: var(--bg); background: var(--ink); }
   #nav svg { display: block; width: 24px; height: 24px; }
   #toast { bottom: calc(86px + env(safe-area-inset-bottom)); }
@@ -238,4 +265,8 @@ button, #nav a { -webkit-user-select: none; user-select: none; }
   #toast, #toast.on { transform: translate(-50%, 0); }
   .btn:active, .chip:active, .tool:active, .check:active, .stepper button:active { transform: none; }
   .meter i { transition: none; }
+  .stamp { animation-name: fade; }
+  .brand.wiggle svg, .head:hover .hemo { animation: none; }
+}
+@keyframes fade { 0%, 100% { opacity: 0; } 14%, 80% { opacity: 1; }
 }
