@@ -190,9 +190,6 @@ button, #nav a { -webkit-user-select: none; user-select: none; }
 #more p { color: var(--muted); font-size: .875rem; margin: 12px 0; }
 #more .btn { width: 100%; }
 
-.brand { display: flex; align-items: center; gap: 8px; background: none; border: 0; font-size: 1.0625rem; text-align: left; }
-.brand svg { width: 30px; height: 30px; }
-.brand.wiggle svg { animation: wiggle 450ms var(--ease-out); }
 @keyframes wiggle { 20% { transform: rotate(-14deg); } 45% { transform: rotate(11deg); } 70% { transform: rotate(-5deg); } }
 .hemo { display: inline-block; }
 .head:hover .hemo { animation: wiggle 450ms var(--ease-out); }
@@ -218,9 +215,7 @@ button, #nav a { -webkit-user-select: none; user-select: none; }
 @media (max-width: 760px) {
   body { display: block; font-size: 1.0625rem; }
   .side { display: contents; }
-  .backup { display: none; }
-  .brand { padding: calc(10px + env(safe-area-inset-top)) 16px 0; }
-  main { padding-top: 10px !important; }
+  .brand, .backup { display: none; }
   main { padding: calc(18px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   h1 { font-size: 1.625rem; }
   h2 { font-size: 1.0625rem; }
@@ -266,7 +261,7 @@ button, #nav a { -webkit-user-select: none; user-select: none; }
   .btn:active, .chip:active, .tool:active, .check:active, .stepper button:active { transform: none; }
   .meter i { transition: none; }
   .stamp { animation-name: fade; }
-  .brand.wiggle svg, .head:hover .hemo { animation: none; }
+  .head:hover .hemo { animation: none; }
 }
 @keyframes fade { 0%, 100% { opacity: 0; } 14%, 80% { opacity: 1; }
 }

@@ -472,10 +472,6 @@ const acts = {
         else if (sign > 0) party("", ["🪙"], 10);
       });
   },
-  oink: (d, el) => {
-    el.classList.remove("wiggle"); void el.offsetWidth; el.classList.add("wiggle");
-    party("", ["🪙", "🐷"], 8);
-  },
   goal: () => openForm("Objetivo de ventas al mes", field("Importe (€). Déjalo vacío para quitarlo", "objetivo", db.meta.objetivo ? (db.meta.objetivo / 100).toFixed(2).replace(".", ",") : "", 'inputmode="decimal" placeholder="0,00"'),
     (f) => { db.meta.objetivo = f.get("objetivo").trim() ? amount(f.get("objetivo")) : 0; }),
   pay: (d) => {
